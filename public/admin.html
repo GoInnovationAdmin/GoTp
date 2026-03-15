@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+	<title>GoTP - Admin</title>
+	<style>
+		:root {
+			--bg: #0a0a0f;
+			--bg-card: #12121a;
+			--bg-input: #1a1a25;
+			--border: #2a2a3a;
+			--text: #e8e8f0;
+			--text-dim: #888899;
+			--accent: #00aaff;
+			--accent-hover: #33bbff;
+			--danger: #ff4455;
+			--success: #44ff88;
+			--warning: #ffaa33;
+			--radius: 8px;
+		}
+
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		html, body {
+			width: 100%;
+			height: 100%;
+			background: var(--bg);
+			color: var(--text);
+			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+			font-size: 14px;
+			overflow: hidden;
+		}
+
+		/* Layout */
+		.app {
+			display: grid;
+			grid-template-rows: auto 1fr;
+			height: 100%;
+		}
+
+		/* Header */
+		.header {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 12px 20px;
+			background: var(--bg-card);
+			border-bottom: 1px solid var(--border);
+		}
+
+		.header-left {
+			display: flex;
+			align-items: center;
+			gap: 16px;
+		}
+
+		.logo {
+			font-size: 20px;
+			font-weight: 700;
+			letter-spacing: 3px;
+			color: var(--accent);
+		}
+
+		.session-badge {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			background: var(--bg-input);
+			padding: 6px 14px;
+			border-radius: 20px;
+			font-family: 'Courier New', monospace;
+			font-size: 16px;
+			letter-spacing: 3px;
+			text-transform: uppercase;
+		}
+
+		.session-badge .dot {
+			width: 8px;
+			height: 8px;
+			border-radius: 50%;
+			background: var(--danger);
+			transition: background 0.3s;
+		}
+
+		.session-badge .dot.connected {
+			background: var(--success);
+		}
+
+		.session-label {
+			font-size: 11px;
+			color: var(--text-dim);
+			font-weight: 400;
+		}
+
+		.header-right {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+		}
+
+		.connection-info {
+			font-size: 12px;
+			color: var(--text-dim);
+		}
+
+		.tp-link {
+			font-size: 12px;
+			color: var(--accent);
+			cursor: pointer;
+			text-decoration: underline;
+		}
+
+		.btn-refresh {
+			background: none;
+			border: none;
+			color: var(--text-dim);
+			font-size: 16px;
+			cursor: pointer;
+			padding: 0 2px;
+			line-height: 1;
+			transition: color 0.15s, transform 0.3s;
+		}
+
+		.btn-refresh:hover {
+			color: var(--accent);
+			transform: rotate(180deg);
+		}
+
+		.user-info {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			font-size: 13px;
+			color: var(--text-dim);
+		}
+
+		.user-name {
+			color: var(--text);
+			font-weight: 500;
+		}
+
+		.btn-logout {
+			background: none;
+			border: 1px solid var(--border);
+			color: var(--text-dim);
+			padding: 4px 10px;
+			border-radius: var(--radius);
+			cursor: pointer;
+			font-size: 12px;
+			transition: all 0.15s;
+		}
+
+		.btn-logout:hover {
+			border-color: var(--danger);
+			color: var(--danger);
+		}
+
+		/* Main Content */
+		.main {
+			display: grid;
+			grid-template-columns: 1fr 340px;
+			overflow: hidden;
+		}
+
+		/* Left Panel - Editor */
+		.editor-panel {
+			display: flex;
+			flex-direction: column;
+			border-right: 1px solid var(--border);
+			overflow: hidden;
+		}
+
+		.editor-toolbar {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			padding: 10px 16px;
+			background: var(--bg-card);
+			border-bottom: 1px solid var(--border);
+			flex-wrap: wrap;
+		}
+
+		.script-select {
+			background: var(--bg-input);
+			border: 1px solid var(--border);
+			color: var(--text);
+			padding: 6px 12px;
+			border-radius: var(--radius);
+			font-size: 13px;
+			min-width: 200px;
+			cursor: pointer;
+		}
+
+		.btn {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			padding: 6px 14px;
+			border: 1px solid var(--border);
+			background: var(--bg-input);
+			color: var(--text);
+			border-radius: var(--radius);
+			cursor: pointer;
+			font-size: 13px;
+			transition: all 0.15s;
+			white-space: nowrap;
+		}
+
+		.btn:hover {
+			border-color: var(--accent);
+			color: var(--accent);
+		}
+
+		.btn-primary {
+			background: var(--accent);
+			color: #000;
+			border-color: var(--accent);
+			font-weight: 600;
+		}
+
+		.btn-primary:hover {
+			background: var(--accent-hover);
+			border-color: var(--accent-hover);
+			color: #000;
+		}
+
+		.btn-danger {
+			border-color: var(--danger);
+			color: var(--danger);
+		}
+
+		.btn-danger:hover {
+			background: var(--danger);
+			color: #fff;
+		}
+
+		.btn-icon {
+			padding: 6px 8px;
+			font-size: 16px;
+		}
+
+		.script-title-input {
+			background: var(--bg-input);
+			border: 1px solid var(--border);
+			color: var(--text);
+			padding: 6px 12px;
+			border-radius: var(--radius);
+			font-size: 13px;
+			flex: 1;
+			min-width: 150px;
+		}
+
+		.script-title-input:focus {
+			outline: none;
+			border-color: var(--accent);
+		}
+
+		.editor-area {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
+		}
+
+		#script-editor {
+			flex: 1;
+			width: 100%;
+			background: var(--bg);
+			color: var(--text);
+			border: none;
+			padding: 20px;
+			font-size: 16px;
+			line-height: 1.6;
+			resize: none;
+			outline: none;
+			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+		}
+
+		#script-editor::placeholder {
+			color: var(--text-dim);
+		}
+
+		.editor-footer {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 8px 16px;
+			background: var(--bg-card);
+			border-top: 1px solid var(--border);
+			font-size: 12px;
+			color: var(--text-dim);
+		}
+
+		/* Right Panel - Controls */
+		.control-panel {
+			display: flex;
+			flex-direction: column;
+			overflow-y: auto;
+			background: var(--bg-card);
+		}
+
+		.control-section {
+			padding: 16px;
+			border-bottom: 1px solid var(--border);
+		}
+
+		.control-section h3 {
+			font-size: 11px;
+			text-transform: uppercase;
+			letter-spacing: 2px;
+			color: var(--text-dim);
+			margin-bottom: 12px;
+		}
+
+		/* Transport Controls */
+		.transport-controls {
+			display: flex;
+			gap: 8px;
+			justify-content: center;
+		}
+
+		.transport-btn {
+			width: 64px;
+			height: 64px;
+			border-radius: 50%;
+			border: 2px solid var(--border);
+			background: var(--bg-input);
+			color: var(--text);
+			font-size: 24px;
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			transition: all 0.15s;
+		}
+
+		.transport-btn:hover {
+			border-color: var(--accent);
+			color: var(--accent);
+		}
+
+		.transport-btn.active {
+			background: var(--accent);
+			border-color: var(--accent);
+			color: #000;
+		}
+
+		.transport-btn.stop-btn:hover {
+			border-color: var(--danger);
+			color: var(--danger);
+		}
+
+		/* Progress */
+		.progress-bar-container {
+			margin-top: 12px;
+		}
+
+		.progress-bar {
+			width: 100%;
+			height: 4px;
+			background: var(--bg);
+			border-radius: 2px;
+			overflow: hidden;
+		}
+
+		.progress-bar-fill {
+			height: 100%;
+			background: var(--accent);
+			width: 0%;
+			transition: width 0.3s;
+			border-radius: 2px;
+		}
+
+		.progress-text {
+			text-align: center;
+			font-size: 12px;
+			color: var(--text-dim);
+			margin-top: 6px;
+		}
+
+		/* Sliders */
+		.slider-group {
+			margin-bottom: 16px;
+		}
+
+		.slider-group:last-child {
+			margin-bottom: 0;
+		}
+
+		.slider-label {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-bottom: 8px;
+		}
+
+		.slider-label span {
+			font-size: 13px;
+		}
+
+		.slider-value {
+			font-family: 'Courier New', monospace;
+			color: var(--accent);
+			font-size: 14px;
+			font-weight: 600;
+		}
+
+		input[type="range"] {
+			-webkit-appearance: none;
+			appearance: none;
+			width: 100%;
+			height: 6px;
+			background: var(--bg);
+			border-radius: 3px;
+			outline: none;
+		}
+
+		input[type="range"]::-webkit-slider-thumb {
+			-webkit-appearance: none;
+			width: 18px;
+			height: 18px;
+			background: var(--accent);
+			border-radius: 50%;
+			cursor: pointer;
+			border: 2px solid var(--bg-card);
+		}
+
+		input[type="range"]::-moz-range-thumb {
+			width: 18px;
+			height: 18px;
+			background: var(--accent);
+			border-radius: 50%;
+			cursor: pointer;
+			border: 2px solid var(--bg-card);
+		}
+
+		/* Countdown setting */
+		.countdown-setting {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			margin-top: 12px;
+		}
+
+		.countdown-setting label {
+			font-size: 13px;
+			color: var(--text-dim);
+		}
+
+		.countdown-input {
+			width: 50px;
+			background: var(--bg-input);
+			border: 1px solid var(--border);
+			color: var(--text);
+			padding: 4px 8px;
+			border-radius: var(--radius);
+			text-align: center;
+			font-size: 14px;
+		}
+
+		.countdown-input:focus {
+			outline: none;
+			border-color: var(--accent);
+		}
+
+		/* Preview */
+		.preview-container {
+			background: #000;
+			border-radius: var(--radius);
+			overflow: hidden;
+			position: relative;
+			height: 200px;
+			border: 1px solid var(--border);
+		}
+
+		.preview-content {
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			position: relative;
+		}
+
+		.preview-scaler {
+			position: absolute;
+			top: 0;
+			left: 0;
+			width: 1024px;
+			height: 768px;
+			transform-origin: top left;
+			overflow: hidden;
+		}
+
+		.preview-scaler .preview-guide-line-inner {
+			position: absolute;
+			top: 35%;
+			left: 0;
+			right: 0;
+			height: 2px;
+			background: rgba(255, 50, 50, 0.4);
+			z-index: 10;
+			pointer-events: none;
+		}
+
+		#preview-text {
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			padding: 0 10%;
+			color: #fff;
+			font-size: 72px;
+			line-height: 1.5;
+			font-weight: 500;
+			white-space: pre-wrap;
+			word-wrap: break-word;
+			transition: none;
+		}
+
+		.preview-label {
+			position: absolute;
+			top: 6px;
+			left: 8px;
+			font-size: 9px;
+			text-transform: uppercase;
+			letter-spacing: 1px;
+			color: rgba(255,255,255,0.3);
+			z-index: 5;
+		}
+
+		/* Keyboard shortcuts help */
+		.shortcuts-list {
+			display: grid;
+			grid-template-columns: auto 1fr;
+			gap: 6px 12px;
+			font-size: 12px;
+		}
+
+		.shortcut-key {
+			background: var(--bg);
+			padding: 2px 8px;
+			border-radius: 4px;
+			font-family: 'Courier New', monospace;
+			font-size: 11px;
+			text-align: center;
+			color: var(--accent);
+			border: 1px solid var(--border);
+		}
+
+		.shortcut-desc {
+			color: var(--text-dim);
+			line-height: 22px;
+		}
+
+		/* Toast notifications */
+		.toast {
+			position: fixed;
+			bottom: 20px;
+			left: 50%;
+			transform: translateX(-50%) translateY(100px);
+			background: var(--bg-card);
+			border: 1px solid var(--border);
+			color: var(--text);
+			padding: 10px 20px;
+			border-radius: var(--radius);
+			font-size: 13px;
+			z-index: 1000;
+			transition: transform 0.3s ease;
+			pointer-events: none;
+		}
+
+		.toast.show {
+			transform: translateX(-50%) translateY(0);
+		}
+
+		/* Modal */
+		.modal-overlay {
+			display: none;
+			position: fixed;
+			top: 0;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			background: rgba(0,0,0,0.7);
+			z-index: 500;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.modal-overlay.active {
+			display: flex;
+		}
+
+		.modal {
+			background: var(--bg-card);
+			border: 1px solid var(--border);
+			border-radius: 12px;
+			padding: 24px;
+			width: 400px;
+			max-width: 90vw;
+		}
+
+		.modal h2 {
+			font-size: 18px;
+			margin-bottom: 16px;
+		}
+
+		.modal input[type="text"] {
+			width: 100%;
+			background: var(--bg-input);
+			border: 1px solid var(--border);
+			color: var(--text);
+			padding: 10px 14px;
+			border-radius: var(--radius);
+			font-size: 14px;
+			margin-bottom: 16px;
+		}
+
+		.modal input[type="text"]:focus {
+			outline: none;
+			border-color: var(--accent);
+		}
+
+		.modal-actions {
+			display: flex;
+			gap: 8px;
+			justify-content: flex-end;
+		}
+
+		/* Scrollbar */
+		::-webkit-scrollbar {
+			width: 6px;
+		}
+
+		::-webkit-scrollbar-track {
+			background: var(--bg);
+		}
+
+		::-webkit-scrollbar-thumb {
+			background: var(--border);
+			border-radius: 3px;
+		}
+
+		/* Mobile Tabs - hidden on desktop */
+		.mobile-tabs {
+			display: none;
+		}
+
+		/* ─── Mobile Responsive ─── */
+		@media (max-width: 768px) {
+			html, body {
+				overflow: auto;
+				-webkit-overflow-scrolling: touch;
+				height: 100%;
+			}
+
+			.app {
+				grid-template-rows: auto auto 1fr;
+				height: 100%;
+				min-height: 0;
+			}
+
+			/* Header mobile */
+			.header {
+				flex-wrap: wrap;
+				gap: 8px;
+				padding: 10px 12px;
+			}
+
+			.header-left {
+				gap: 8px;
+				flex-wrap: wrap;
+				width: 100%;
+				justify-content: space-between;
+			}
+
+			.header-right {
+				width: 100%;
+				justify-content: space-between;
+			}
+
+			.logo {
+				font-size: 16px;
+			}
+
+			.session-badge {
+				font-size: 13px;
+				padding: 4px 10px;
+			}
+
+			.connection-info {
+				font-size: 11px;
+			}
+
+			/* Mobile tabs bar */
+			.mobile-tabs {
+				display: flex;
+				background: var(--bg-card);
+				border-bottom: 1px solid var(--border);
+			}
+
+			.mobile-tab {
+				flex: 1;
+				padding: 12px;
+				text-align: center;
+				font-size: 14px;
+				font-weight: 600;
+				color: var(--text-dim);
+				background: none;
+				border: none;
+				border-bottom: 3px solid transparent;
+				cursor: pointer;
+				transition: all 0.2s;
+				-webkit-tap-highlight-color: transparent;
+			}
+
+			.mobile-tab.active {
+				color: var(--accent);
+				border-bottom-color: var(--accent);
+			}
+
+			/* Main layout: single column on mobile */
+			.main {
+				grid-template-columns: 1fr;
+				overflow: auto;
+				-webkit-overflow-scrolling: touch;
+			}
+
+			/* Panels: show/hide based on active tab */
+			.editor-panel {
+				border-right: none;
+				min-height: 0;
+			}
+
+			.editor-panel.mobile-hidden {
+				display: none;
+			}
+
+			.control-panel.mobile-hidden {
+				display: none;
+			}
+
+			.control-panel {
+				overflow-y: auto;
+				-webkit-overflow-scrolling: touch;
+				padding-bottom: env(safe-area-inset-bottom, 20px);
+			}
+
+			/* Editor toolbar mobile */
+			.editor-toolbar {
+				flex-wrap: wrap;
+				gap: 6px;
+				padding: 8px 10px;
+			}
+
+			.script-select {
+				min-width: 0;
+				flex: 1 1 100%;
+				font-size: 16px;
+				padding: 10px 12px;
+			}
+
+			.script-title-input {
+				flex: 1 1 100%;
+				font-size: 16px;
+				padding: 10px 12px;
+			}
+
+			.editor-toolbar .btn {
+				flex: 1;
+				justify-content: center;
+				padding: 10px 8px;
+				font-size: 13px;
+				min-height: 44px;
+			}
+
+			/* Editor area */
+			#script-editor {
+				min-height: 250px;
+				font-size: 16px;
+				padding: 14px;
+			}
+
+			.editor-footer {
+				padding: 6px 10px;
+				font-size: 11px;
+			}
+
+			/* Transport buttons bigger for touch */
+			.transport-btn {
+				width: 72px;
+				height: 72px;
+				font-size: 28px;
+			}
+
+			/* Sliders: bigger touch targets */
+			input[type="range"] {
+				height: 10px;
+			}
+
+			input[type="range"]::-webkit-slider-thumb {
+				width: 32px;
+				height: 32px;
+			}
+
+			input[type="range"]::-moz-range-thumb {
+				width: 32px;
+				height: 32px;
+			}
+
+			.slider-group {
+				margin-bottom: 20px;
+			}
+
+			.slider-label span {
+				font-size: 14px;
+			}
+
+			.slider-value {
+				font-size: 16px;
+			}
+
+			/* Countdown input bigger */
+			.countdown-input {
+				width: 60px;
+				padding: 8px;
+				font-size: 16px;
+			}
+
+			.countdown-setting label {
+				font-size: 14px;
+			}
+
+			/* Control sections more padding */
+			.control-section {
+				padding: 16px 14px;
+			}
+
+			.control-section h3 {
+				font-size: 12px;
+				margin-bottom: 14px;
+			}
+
+			/* Preview */
+			.preview-container {
+				height: 160px;
+			}
+
+			/* Hide shortcuts on mobile */
+			.shortcuts-section {
+				display: none;
+			}
+
+			/* Buttons general touch */
+			.btn {
+				min-height: 44px;
+				font-size: 14px;
+				padding: 10px 14px;
+			}
+
+			/* Toast */
+			.toast {
+				bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+				font-size: 14px;
+				max-width: 90vw;
+			}
+
+			/* Modal */
+			.modal {
+				width: calc(100vw - 32px);
+				max-width: 400px;
+			}
+
+			.modal input[type="text"] {
+				font-size: 16px;
+				padding: 12px 14px;
+			}
+		}
+	</style>
+</head>
+<body>
+	<div class="app">
+		<!-- Header -->
+		<header class="header">
+			<div class="header-left">
+				<div class="logo">GoTP</div>
+				<div class="session-badge">
+					<span class="dot" id="session-dot"></span>
+					<span class="session-label">Código para conexão</span>
+					<span id="session-code-display">------</span>
+					<button class="btn-refresh" onclick="newSession()" title="Gerar novo código">&#x21bb;</button>
+				</div>
+				<span class="connection-info" id="connection-info">Desconectado</span>
+			</div>
+			<div class="header-right">
+				<span class="tp-link" id="tp-link" onclick="copyTPLink()" title="Copiar link do teleprompter">📋 Link TP</span>
+				<div class="user-info">
+					<span class="user-name" id="user-name"></span>
+					<button class="btn-logout" onclick="handleLogout()" title="Sair">Sair</button>
+				</div>
+			</div>
+		</header>
+
+		<!-- Mobile Tabs -->
+		<div class="mobile-tabs">
+			<button class="mobile-tab active" data-tab="editor" onclick="switchMobileTab('editor')">📝 Editor</button>
+			<button class="mobile-tab" data-tab="controls" onclick="switchMobileTab('controls')">🎛️ Controles</button>
+		</div>
+
+		<!-- Main -->
+		<div class="main">
+			<!-- Editor Panel -->
+			<div class="editor-panel">
+				<div class="editor-toolbar">
+					<select class="script-select" id="script-select" onchange="loadScript()">
+						<option value="">-- Novo Script --</option>
+					</select>
+					<input type="text" class="script-title-input" id="script-title" placeholder="Título do script...">
+					<button class="btn btn-primary" onclick="saveScript()">💾 Salvar</button>
+					<button class="btn btn-danger" onclick="deleteScript()">🗑️</button>
+					<button class="btn" onclick="sendTextToTP()">📤 Enviar ao TP</button>
+				</div>
+				<div class="editor-area">
+					<textarea id="script-editor" placeholder="Cole ou digite o texto do teleprompter aqui...
+
+Dicas:
+• Use [PAUSA] no início de uma linha para inserir um marcador de pausa
+• O texto será espelhado automaticamente no teleprompter
+• Ajuste velocidade e tamanho da fonte no painel à direita"></textarea>
+				</div>
+				<div class="editor-footer">
+					<span id="char-count">0 caracteres | 0 palavras | ~0 min leitura</span>
+					<span id="auto-save-status"></span>
+				</div>
+			</div>
+
+			<!-- Control Panel -->
+			<div class="control-panel">
+				<!-- Transport -->
+				<div class="control-section">
+					<h3>Controles</h3>
+					<div class="transport-controls">
+						<button class="transport-btn" id="btn-play" onclick="handlePlay()" title="Iniciar / Retomar (Espaço)">▶</button>
+						<button class="transport-btn" id="btn-pause" onclick="handlePause()" title="Pausar (Espaço)">⏸</button>
+						<button class="transport-btn stop-btn" id="btn-stop" onclick="handleStop()" title="Parar (Esc)">⏹</button>
+					</div>
+					<div class="progress-bar-container">
+						<div class="progress-bar">
+							<div class="progress-bar-fill" id="progress-fill"></div>
+						</div>
+						<div class="progress-text" id="progress-text">0%</div>
+					</div>
+					<div class="countdown-setting">
+						<label>Contagem regressiva:</label>
+						<input type="number" class="countdown-input" id="countdown-seconds" value="3" min="0" max="10">
+						<span style="font-size: 12px; color: var(--text-dim)">seg</span>
+					</div>
+				</div>
+
+				<!-- Speed & Font -->
+				<div class="control-section">
+					<h3>Ajustes</h3>
+					<div class="slider-group">
+						<div class="slider-label">
+							<span>Velocidade</span>
+							<span class="slider-value" id="speed-value">50</span>
+						</div>
+						<input type="range" id="speed-slider" min="1" max="100" value="50" oninput="updateSpeed(this.value)">
+					</div>
+					<div class="slider-group">
+						<div class="slider-label">
+							<span>Tamanho da Fonte</span>
+							<span class="slider-value" id="font-value">72px</span>
+						</div>
+						<input type="range" id="font-slider" min="24" max="200" value="72" oninput="updateFontSize(this.value)">
+					</div>
+					<div class="slider-group">
+						<div class="slider-label">
+							<span>Margens Laterais</span>
+							<span class="slider-value" id="margin-value">10%</span>
+						</div>
+						<input type="range" id="margin-slider" min="0" max="30" value="10" oninput="updateMargins(this.value)">
+					</div>
+				</div>
+
+				<!-- Preview -->
+				<div class="control-section">
+					<h3>Preview</h3>
+					<div class="preview-container">
+						<span class="preview-label">TP View</span>
+						<div class="preview-content" id="preview-content">
+							<div class="preview-scaler" id="preview-scaler">
+								<div class="preview-guide-line-inner"></div>
+								<div id="preview-text"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Shortcuts -->
+				<div class="control-section shortcuts-section">
+					<h3>Atalhos</h3>
+					<div class="shortcuts-list">
+						<span class="shortcut-key">Espaço</span>
+						<span class="shortcut-desc">Play / Pause</span>
+						<span class="shortcut-key">Esc</span>
+						<span class="shortcut-desc">Parar</span>
+						<span class="shortcut-key">↑</span>
+						<span class="shortcut-desc">Aumentar velocidade</span>
+						<span class="shortcut-key">↓</span>
+						<span class="shortcut-desc">Diminuir velocidade</span>
+						<span class="shortcut-key">+</span>
+						<span class="shortcut-desc">Aumentar fonte</span>
+						<span class="shortcut-key">-</span>
+						<span class="shortcut-desc">Diminuir fonte</span>
+						<span class="shortcut-key">Ctrl+S</span>
+						<span class="shortcut-desc">Salvar script</span>
+						<span class="shortcut-key">Ctrl+Enter</span>
+						<span class="shortcut-desc">Enviar ao TP</span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Toast -->
+	<div class="toast" id="toast"></div>
+
+	<!-- Save Modal -->
+	<div class="modal-overlay" id="save-modal">
+		<div class="modal">
+			<h2>Salvar Script</h2>
+			<input type="text" id="modal-title" placeholder="Nome do script...">
+			<div class="modal-actions">
+				<button class="btn" onclick="closeSaveModal()">Cancelar</button>
+				<button class="btn btn-primary" onclick="confirmSave()">Salvar</button>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		// State
+		let ws = null
+		let sessionCode = null
+		let currentState = 'stop' // 'stop', 'play', 'pause', 'countdown'
+		let currentScriptID = null
+		let scripts = []
+		let countdownTimer = null
+
+		// DOM refs
+		const editor = document.getElementById('script-editor')
+		const scriptSelect = document.getElementById('script-select')
+		const scriptTitle = document.getElementById('script-title')
+		const speedSlider = document.getElementById('speed-slider')
+		const fontSlider = document.getElementById('font-slider')
+		const marginSlider = document.getElementById('margin-slider')
+		const previewText = document.getElementById('preview-text')
+		const progressFill = document.getElementById('progress-fill')
+		const progressText = document.getElementById('progress-text')
+
+		// Initialize
+		init()
+
+		async function init() {
+			await loadUserInfo()
+			await loadScripts()
+			const restored = await restoreSession()
+			if (!restored) {
+				await newSession()
+			}
+			setupEditorListeners()
+		}
+
+		async function loadUserInfo() {
+			try {
+				const res = await fetch('/api/auth/me')
+				if (!res.ok) {
+					window.location.href = '/login'
+					return
+				}
+				const data = await res.json()
+				document.getElementById('user-name').textContent = data.user.name
+			} catch (err) {
+				window.location.href = '/login'
+			}
+		}
+
+		async function handleLogout() {
+			try {
+				await fetch('/api/auth/logout', { method: 'POST' })
+			} catch (err) {
+				// ignore
+			}
+			window.location.href = '/login'
+		}
+
+		// ─── Session Management ───
+
+		async function restoreSession() {
+			const saved = localStorage.getItem('gotp_session_code')
+			if (!saved) return false
+
+			sessionCode = saved
+			document.getElementById('session-code-display').textContent = sessionCode.toUpperCase()
+			connectWebSocket()
+			return true
+		}
+
+		async function newSession() {
+			try {
+				const res = await fetch('/api/sessions', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({}),
+				})
+				const data = await res.json()
+				sessionCode = data.code
+				localStorage.setItem('gotp_session_code', sessionCode)
+				document.getElementById('session-code-display').textContent = sessionCode.toUpperCase()
+				connectWebSocket()
+			} catch (err) {
+				showToast('Erro ao criar sessão')
+				console.error(err)
+			}
+		}
+
+		function connectWebSocket() {
+			if (ws) {
+				ws.close()
+			}
+
+			const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+			ws = new WebSocket(`${protocol}//${location.host}/ws/${sessionCode}?type=admin`)
+
+			ws.onopen = () => {
+				document.getElementById('session-dot').classList.add('connected')
+				document.getElementById('connection-info').textContent = 'Conectado'
+				startPingInterval()
+			}
+
+			ws.onmessage = (event) => {
+				const msg = JSON.parse(event.data)
+				handleMessage(msg)
+			}
+
+			ws.onclose = () => {
+				document.getElementById('session-dot').classList.remove('connected')
+				document.getElementById('connection-info').textContent = 'Reconectando...'
+				setTimeout(() => {
+					if (sessionCode) connectWebSocket()
+				}, 3000)
+			}
+		}
+
+		let pingInterval = null
+		function startPingInterval() {
+			if (pingInterval) clearInterval(pingInterval)
+			pingInterval = setInterval(() => {
+				if (ws && ws.readyState === WebSocket.OPEN) {
+					ws.send(JSON.stringify({ type: 'ping' }))
+				}
+			}, 15000)
+		}
+
+		function handleMessage(msg) {
+			switch (msg.type) {
+				case 'connectionStatus':
+					const tpCount = msg.data.teleprompters
+					document.getElementById('connection-info').textContent =
+						tpCount > 0
+							? `Conectado · ${tpCount} teleprompter${tpCount > 1 ? 's' : ''}`
+							: 'Conectado · Nenhum TP'
+					break
+
+				case 'scrollPosition':
+					progressFill.style.width = msg.data.progress + '%'
+					progressText.textContent = msg.data.progress + '%'
+					if (msg.data.textFraction !== undefined) {
+						updatePreviewScroll(msg.data.textFraction)
+					}
+					break
+			}
+		}
+
+		function wsSend(msg) {
+			if (ws && ws.readyState === WebSocket.OPEN) {
+				ws.send(JSON.stringify(msg))
+			}
+		}
+
+		// ─── Transport Controls ───
+
+		function handlePlay() {
+			if (currentState === 'stop') {
+				const countdown = parseInt(document.getElementById('countdown-seconds').value) || 0
+				if (countdown > 0) {
+					currentState = 'countdown'
+					wsSend({ type: 'play', data: { countdown } })
+					startLocalCountdown(countdown)
+				} else {
+					currentState = 'play'
+					wsSend({ type: 'playNow', data: {} })
+					updateTransportUI()
+				}
+			} else if (currentState === 'pause') {
+				currentState = 'play'
+				wsSend({ type: 'play', data: {} })
+				updateTransportUI()
+			}
+		}
+
+		function handlePause() {
+			if (currentState === 'play') {
+				currentState = 'pause'
+				wsSend({ type: 'pause', data: {} })
+				updateTransportUI()
+			}
+		}
+
+		function handleStop() {
+			currentState = 'stop'
+			if (countdownTimer) {
+				clearTimeout(countdownTimer)
+				countdownTimer = null
+			}
+			wsSend({ type: 'stop', data: {} })
+			progressFill.style.width = '0%'
+			progressText.textContent = '0%'
+			previewText.style.top = '0px'
+			updateTransportUI()
+		}
+
+		function startLocalCountdown(seconds) {
+			let remaining = seconds
+			updateTransportUI()
+
+			function tick() {
+				if (remaining <= 0) {
+					currentState = 'play'
+					wsSend({ type: 'playNow', data: {} })
+					updateTransportUI()
+					return
+				}
+				remaining--
+				countdownTimer = setTimeout(tick, 1000)
+			}
+			countdownTimer = setTimeout(tick, 1000)
+		}
+
+		function updateTransportUI() {
+			const playBtn = document.getElementById('btn-play')
+			const pauseBtn = document.getElementById('btn-pause')
+			const stopBtn = document.getElementById('btn-stop')
+
+			playBtn.classList.toggle('active', currentState === 'play')
+			pauseBtn.classList.toggle('active', currentState === 'pause')
+
+			if (currentState === 'countdown') {
+				playBtn.classList.add('active')
+			}
+		}
+
+		// ─── Settings Controls ───
+
+		function updateSpeed(value) {
+			document.getElementById('speed-value').textContent = value
+			wsSend({ type: 'setScrollSpeed', data: { scrollSpeed: parseInt(value) } })
+		}
+
+		function updateFontSize(value) {
+			document.getElementById('font-value').textContent = value + 'px'
+			wsSend({ type: 'setFontSize', data: { fontSize: parseInt(value) } })
+			previewText.style.fontSize = value + 'px'
+			scalePreview()
+		}
+
+		function updateMargins(value) {
+			document.getElementById('margin-value').textContent = value + '%'
+			wsSend({ type: 'setMargins', data: { margins: parseInt(value) } })
+			previewText.style.paddingLeft = value + '%'
+			previewText.style.paddingRight = value + '%'
+			scalePreview()
+		}
+
+		function sendTextToTP() {
+			const text = editor.value.trim()
+			if (!text) {
+				showToast('Nenhum texto para enviar')
+				return
+			}
+			wsSend({ type: 'setText', data: { text } })
+			updatePreview()
+			showToast('Texto enviado ao teleprompter')
+		}
+
+		// ─── Preview ───
+
+		function scalePreview() {
+			const container = document.getElementById('preview-content')
+			const scaler = document.getElementById('preview-scaler')
+			const containerW = container.offsetWidth
+			const containerH = container.offsetHeight
+			const scaleX = containerW / 1024
+			const scaleY = containerH / 768
+			const scale = Math.min(scaleX, scaleY)
+			scaler.style.transform = `scale(${scale})`
+		}
+
+		function updatePreview() {
+			const text = editor.value || ''
+			const processed = text.replace(/^\[PAUSA\].*$/gm, '\n━━━ PAUSA ━━━\n')
+			previewText.textContent = processed
+			previewText.style.fontSize = fontSlider.value + 'px'
+			previewText.style.paddingLeft = marginSlider.value + '%'
+			previewText.style.paddingRight = marginSlider.value + '%'
+			previewText.style.top = (768 * 0.35) + 'px'
+			scalePreview()
+		}
+
+		function updatePreviewScroll(textFraction) {
+			const textH = previewText.offsetHeight
+			const guideLineY = 768 * 0.35
+			previewText.style.top = (guideLineY - textFraction * textH) + 'px'
+		}
+
+		// ─── Scripts CRUD ───
+
+		async function loadScripts() {
+			try {
+				const res = await fetch('/api/scripts')
+				scripts = await res.json()
+				renderScriptSelect()
+			} catch (err) {
+				console.error('Failed to load scripts:', err)
+			}
+		}
+
+		function renderScriptSelect() {
+			scriptSelect.innerHTML = '<option value="">-- Novo Script --</option>'
+			for (const s of scripts) {
+				const opt = document.createElement('option')
+				opt.value = s.id
+				opt.textContent = s.title
+				scriptSelect.appendChild(opt)
+			}
+		}
+
+		async function loadScript() {
+			const id = scriptSelect.value
+			if (!id) {
+				currentScriptID = null
+				scriptTitle.value = ''
+				editor.value = ''
+				updateEditorStats()
+				updatePreview()
+				return
+			}
+
+			try {
+				const res = await fetch(`/api/scripts/${id}`)
+				const script = await res.json()
+				currentScriptID = script.id
+				scriptTitle.value = script.title
+				editor.value = script.content
+				speedSlider.value = script.scroll_speed
+				fontSlider.value = script.font_size
+				updateSpeed(script.scroll_speed)
+				updateFontSize(script.font_size)
+				updateEditorStats()
+				updatePreview()
+			} catch (err) {
+				showToast('Erro ao carregar script')
+			}
+		}
+
+		function saveScript() {
+			const title = scriptTitle.value.trim()
+			if (!title) {
+				document.getElementById('modal-title').value = ''
+				document.getElementById('save-modal').classList.add('active')
+				document.getElementById('modal-title').focus()
+				return
+			}
+			doSave(title)
+		}
+
+		function closeSaveModal() {
+			document.getElementById('save-modal').classList.remove('active')
+		}
+
+		function confirmSave() {
+			const title = document.getElementById('modal-title').value.trim()
+			if (!title) return
+			scriptTitle.value = title
+			closeSaveModal()
+			doSave(title)
+		}
+
+		async function doSave(title) {
+			const body = {
+				title,
+				content: editor.value,
+				fontSize: parseInt(fontSlider.value),
+				scrollSpeed: parseInt(speedSlider.value),
+			}
+
+			try {
+				if (currentScriptID) {
+					await fetch(`/api/scripts/${currentScriptID}`, {
+						method: 'PUT',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify(body),
+					})
+				} else {
+					const res = await fetch('/api/scripts', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify(body),
+					})
+					const data = await res.json()
+					currentScriptID = data.id
+				}
+				await loadScripts()
+				scriptSelect.value = currentScriptID
+				showToast('Script salvo!')
+			} catch (err) {
+				showToast('Erro ao salvar')
+			}
+		}
+
+		async function deleteScript() {
+			if (!currentScriptID) return
+			if (!confirm('Excluir este script?')) return
+
+			try {
+				await fetch(`/api/scripts/${currentScriptID}`, { method: 'DELETE' })
+				currentScriptID = null
+				scriptTitle.value = ''
+				editor.value = ''
+				scriptSelect.value = ''
+				await loadScripts()
+				updateEditorStats()
+				updatePreview()
+				showToast('Script excluído')
+			} catch (err) {
+				showToast('Erro ao excluir')
+			}
+		}
+
+		// ─── Editor Listeners ───
+
+		function setupEditorListeners() {
+			editor.addEventListener('input', () => {
+				updateEditorStats()
+				updatePreview()
+			})
+		}
+
+		function updateEditorStats() {
+			const text = editor.value
+			const chars = text.length
+			const words = text.trim() ? text.trim().split(/\s+/).length : 0
+			const minutes = Math.ceil(words / 150) // ~150 words per minute for teleprompter
+			document.getElementById('char-count').textContent =
+				`${chars} caracteres | ${words} palavras | ~${minutes} min leitura`
+		}
+
+		// ─── Keyboard Shortcuts ───
+
+		document.addEventListener('keydown', (e) => {
+			// Don't capture when typing in inputs
+			const tag = e.target.tagName.toLowerCase()
+			const isInput = tag === 'input' || tag === 'textarea' || tag === 'select'
+
+			if (e.key === ' ' && !isInput) {
+				e.preventDefault()
+				if (currentState === 'play') {
+					handlePause()
+				} else {
+					handlePlay()
+				}
+			}
+
+			if (e.key === 'Escape') {
+				handleStop()
+			}
+
+			if (e.key === 'ArrowUp' && !isInput) {
+				e.preventDefault()
+				const newVal = Math.min(100, parseInt(speedSlider.value) + 5)
+				speedSlider.value = newVal
+				updateSpeed(newVal)
+			}
+
+			if (e.key === 'ArrowDown' && !isInput) {
+				e.preventDefault()
+				const newVal = Math.max(1, parseInt(speedSlider.value) - 5)
+				speedSlider.value = newVal
+				updateSpeed(newVal)
+			}
+
+			if ((e.key === '+' || e.key === '=') && !isInput) {
+				e.preventDefault()
+				const newVal = Math.min(200, parseInt(fontSlider.value) + 4)
+				fontSlider.value = newVal
+				updateFontSize(newVal)
+			}
+
+			if (e.key === '-' && !isInput) {
+				e.preventDefault()
+				const newVal = Math.max(24, parseInt(fontSlider.value) - 4)
+				fontSlider.value = newVal
+				updateFontSize(newVal)
+			}
+
+			if (e.key === 's' && (e.ctrlKey || e.metaKey)) {
+				e.preventDefault()
+				saveScript()
+			}
+
+			if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+				e.preventDefault()
+				sendTextToTP()
+			}
+		})
+
+		// ─── Mobile Tabs ───
+
+		function switchMobileTab(tab) {
+			const editorPanel = document.querySelector('.editor-panel')
+			const controlPanel = document.querySelector('.control-panel')
+			const tabs = document.querySelectorAll('.mobile-tab')
+
+			tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tab))
+
+			if (tab === 'editor') {
+				editorPanel.classList.remove('mobile-hidden')
+				controlPanel.classList.add('mobile-hidden')
+			} else {
+				editorPanel.classList.add('mobile-hidden')
+				controlPanel.classList.remove('mobile-hidden')
+			}
+		}
+
+		// Initialize mobile: hide controls panel on small screens
+		if (window.innerWidth <= 768) {
+			document.querySelector('.control-panel').classList.add('mobile-hidden')
+		}
+
+		// ─── Utilities ───
+
+		function copyTPLink() {
+			if (!sessionCode) {
+				showToast('Crie uma sessão primeiro')
+				return
+			}
+			const link = `${location.origin}/tp?s=${sessionCode}`
+			navigator.clipboard.writeText(link).then(() => {
+				showToast('Link copiado! ' + link)
+			}).catch(() => {
+				showToast(link)
+			})
+		}
+
+		function showToast(message) {
+			const toast = document.getElementById('toast')
+			toast.textContent = message
+			toast.classList.add('show')
+			setTimeout(() => toast.classList.remove('show'), 3000)
+		}
+	</script>
+</body>
+</html>

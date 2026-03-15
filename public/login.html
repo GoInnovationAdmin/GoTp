@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+	<title>GoTP - Login</title>
+	<style>
+		:root {
+			--bg: #0a0a0f;
+			--bg-card: #12121a;
+			--bg-input: #1a1a25;
+			--border: #2a2a3a;
+			--text: #e8e8f0;
+			--text-dim: #888899;
+			--accent: #00aaff;
+			--accent-hover: #33bbff;
+			--danger: #ff4455;
+			--success: #44ff88;
+			--warning: #ffaa33;
+			--radius: 8px;
+		}
+
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		html, body {
+			width: 100%;
+			height: 100%;
+			background: var(--bg);
+			color: var(--text);
+			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+			font-size: 14px;
+		}
+
+		body {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			min-height: 100vh;
+			padding: 20px;
+		}
+
+		.auth-container {
+			width: 100%;
+			max-width: 420px;
+		}
+
+		.logo-section {
+			text-align: center;
+			margin-bottom: 40px;
+		}
+
+		.logo {
+			font-size: 36px;
+			font-weight: 700;
+			letter-spacing: 6px;
+			color: var(--accent);
+		}
+
+		.logo-sub {
+			font-size: 13px;
+			color: var(--text-dim);
+			margin-top: 4px;
+			letter-spacing: 2px;
+		}
+
+		.auth-card {
+			background: var(--bg-card);
+			border: 1px solid var(--border);
+			border-radius: 12px;
+			padding: 32px;
+		}
+
+		.auth-card h2 {
+			font-size: 20px;
+			font-weight: 600;
+			margin-bottom: 24px;
+			text-align: center;
+		}
+
+		.form-group {
+			margin-bottom: 16px;
+		}
+
+		.form-group label {
+			display: block;
+			font-size: 13px;
+			color: var(--text-dim);
+			margin-bottom: 6px;
+			font-weight: 500;
+		}
+
+		.form-group input {
+			width: 100%;
+			background: var(--bg-input);
+			border: 1px solid var(--border);
+			color: var(--text);
+			padding: 12px 14px;
+			border-radius: var(--radius);
+			font-size: 15px;
+			outline: none;
+			transition: border-color 0.2s;
+		}
+
+		.form-group input:focus {
+			border-color: var(--accent);
+		}
+
+		.form-group input::placeholder {
+			color: #555;
+		}
+
+		.btn {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 8px;
+			width: 100%;
+			padding: 12px 20px;
+			border: 1px solid var(--border);
+			background: var(--bg-input);
+			color: var(--text);
+			border-radius: var(--radius);
+			cursor: pointer;
+			font-size: 15px;
+			font-weight: 500;
+			transition: all 0.15s;
+			white-space: nowrap;
+		}
+
+		.btn:hover {
+			border-color: var(--accent);
+			color: var(--accent);
+		}
+
+		.btn:disabled {
+			opacity: 0.5;
+			cursor: not-allowed;
+		}
+
+		.btn-primary {
+			background: var(--accent);
+			color: #000;
+			border-color: var(--accent);
+			font-weight: 600;
+		}
+
+		.btn-primary:hover {
+			background: var(--accent-hover);
+			border-color: var(--accent-hover);
+			color: #000;
+		}
+
+		.btn-primary:disabled {
+			background: var(--accent);
+			opacity: 0.5;
+		}
+
+		.btn-link {
+			background: none;
+			border: none;
+			color: var(--accent);
+			cursor: pointer;
+			font-size: 13px;
+			padding: 0;
+			text-decoration: underline;
+			width: auto;
+		}
+
+		.btn-link:hover {
+			color: var(--accent-hover);
+		}
+
+		.switch-mode {
+			text-align: center;
+			margin-top: 20px;
+			font-size: 13px;
+			color: var(--text-dim);
+		}
+
+		.switch-mode button {
+			background: none;
+			border: none;
+			color: var(--accent);
+			cursor: pointer;
+			font-size: 13px;
+			text-decoration: underline;
+			padding: 0;
+		}
+
+		.switch-mode button:hover {
+			color: var(--accent-hover);
+		}
+
+		.error-msg {
+			background: rgba(255, 68, 85, 0.1);
+			border: 1px solid rgba(255, 68, 85, 0.3);
+			color: var(--danger);
+			padding: 10px 14px;
+			border-radius: var(--radius);
+			font-size: 13px;
+			margin-bottom: 16px;
+			display: none;
+			text-align: center;
+		}
+
+		.error-msg.show {
+			display: block;
+		}
+
+		.success-msg {
+			background: rgba(68, 255, 136, 0.1);
+			border: 1px solid rgba(68, 255, 136, 0.3);
+			color: var(--success);
+			padding: 10px 14px;
+			border-radius: var(--radius);
+			font-size: 13px;
+			margin-bottom: 16px;
+			display: none;
+			text-align: center;
+		}
+
+		.success-msg.show {
+			display: block;
+		}
+
+		/* Verification code inputs */
+		.code-inputs {
+			display: flex;
+			gap: 12px;
+			justify-content: center;
+			margin: 24px 0;
+		}
+
+		.code-inputs input {
+			width: 60px;
+			height: 64px;
+			background: var(--bg-input);
+			border: 2px solid var(--border);
+			color: var(--accent);
+			font-size: 28px;
+			font-weight: 700;
+			text-align: center;
+			border-radius: var(--radius);
+			outline: none;
+			font-family: 'Courier New', monospace;
+			transition: border-color 0.2s;
+		}
+
+		.code-inputs input:focus {
+			border-color: var(--accent);
+		}
+
+		.verify-info {
+			text-align: center;
+			color: var(--text-dim);
+			font-size: 14px;
+			margin-bottom: 16px;
+			line-height: 1.5;
+		}
+
+		.verify-info strong {
+			color: var(--text);
+		}
+
+		.verify-timer {
+			text-align: center;
+			font-size: 13px;
+			color: var(--warning);
+			margin-top: 12px;
+		}
+
+		.resend-section {
+			text-align: center;
+			margin-top: 16px;
+			font-size: 13px;
+			color: var(--text-dim);
+		}
+
+		/* Screens */
+		.screen {
+			display: none;
+		}
+
+		.screen.active {
+			display: block;
+		}
+
+		/* Loading spinner */
+		.spinner {
+			display: inline-block;
+			width: 16px;
+			height: 16px;
+			border: 2px solid transparent;
+			border-top-color: currentColor;
+			border-radius: 50%;
+			animation: spin 0.6s linear infinite;
+		}
+
+		@keyframes spin {
+			to { transform: rotate(360deg); }
+		}
+
+		/* Scrollbar */
+		::-webkit-scrollbar {
+			width: 6px;
+		}
+
+		::-webkit-scrollbar-track {
+			background: var(--bg);
+		}
+
+		::-webkit-scrollbar-thumb {
+			background: var(--border);
+			border-radius: 3px;
+		}
+
+		@media (max-width: 480px) {
+			.auth-card {
+				padding: 24px 20px;
+			}
+
+			.code-inputs input {
+				width: 52px;
+				height: 56px;
+				font-size: 24px;
+			}
+
+			.code-inputs {
+				gap: 8px;
+			}
+		}
+	</style>
+</head>
+<body>
+	<div class="auth-container">
+		<div class="logo-section">
+			<div class="logo">GoTP</div>
+			<div class="logo-sub">Teleprompter Service</div>
+		</div>
+
+		<!-- Login Screen -->
+		<div class="screen active" id="screen-login">
+			<div class="auth-card">
+				<h2>Entrar</h2>
+				<div class="error-msg" id="login-error"></div>
+				<form onsubmit="handleLogin(event)">
+					<div class="form-group">
+						<label>Email</label>
+						<input type="email" id="login-email" placeholder="seu@email.com" required autocomplete="email">
+					</div>
+					<div class="form-group">
+						<label>Senha</label>
+						<input type="password" id="login-password" placeholder="Sua senha" required autocomplete="current-password">
+					</div>
+					<button type="submit" class="btn btn-primary" id="login-btn">Entrar</button>
+				</form>
+				<div class="switch-mode">
+					Não tem conta? <button onclick="showScreen('register')">Criar conta</button>
+				</div>
+			</div>
+		</div>
+
+		<!-- Register Screen -->
+		<div class="screen" id="screen-register">
+			<div class="auth-card">
+				<h2>Criar Conta</h2>
+				<div class="error-msg" id="register-error"></div>
+				<form onsubmit="handleRegister(event)">
+					<div class="form-group">
+						<label>Nome</label>
+						<input type="text" id="register-name" placeholder="Seu nome" required autocomplete="name">
+					</div>
+					<div class="form-group">
+						<label>Email</label>
+						<input type="email" id="register-email" placeholder="seu@email.com" required autocomplete="email">
+					</div>
+					<div class="form-group">
+						<label>Senha</label>
+						<input type="password" id="register-password" placeholder="Mínimo 6 caracteres" required minlength="6" autocomplete="new-password">
+					</div>
+					<button type="submit" class="btn btn-primary" id="register-btn">Criar Conta</button>
+				</form>
+				<div class="switch-mode">
+					Já tem conta? <button onclick="showScreen('login')">Entrar</button>
+				</div>
+			</div>
+		</div>
+
+		<!-- Verify Screen -->
+		<div class="screen" id="screen-verify">
+			<div class="auth-card">
+				<h2>Verificar Email</h2>
+				<div class="error-msg" id="verify-error"></div>
+				<div class="success-msg" id="verify-success"></div>
+				<div class="verify-info">
+					Enviamos um código de 4 dígitos para<br>
+					<strong id="verify-email-display">email@example.com</strong>
+				</div>
+				<div class="code-inputs" id="code-inputs">
+					<input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="one-time-code" data-index="0">
+					<input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off" data-index="1">
+					<input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off" data-index="2">
+					<input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off" data-index="3">
+				</div>
+				<button class="btn btn-primary" id="verify-btn" onclick="handleVerify()">Verificar</button>
+				<div class="verify-timer" id="verify-timer"></div>
+				<div class="resend-section">
+					Não recebeu? <button class="btn-link" id="resend-btn" onclick="handleResend()">Reenviar código</button>
+				</div>
+				<div class="switch-mode" style="margin-top: 16px;">
+					<button onclick="showScreen('login')">Voltar ao login</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		let pendingUserID = null
+		let pendingEmail = null
+		let timerInterval = null
+
+		// ─── Screen Navigation ───
+
+		function showScreen(screen) {
+			document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'))
+			document.getElementById(`screen-${screen}`).classList.add('active')
+
+			// Clear errors
+			document.querySelectorAll('.error-msg').forEach(e => {
+				e.textContent = ''
+				e.classList.remove('show')
+			})
+			document.querySelectorAll('.success-msg').forEach(e => {
+				e.textContent = ''
+				e.classList.remove('show')
+			})
+		}
+
+		function showError(elementID, message) {
+			const el = document.getElementById(elementID)
+			el.textContent = message
+			el.classList.add('show')
+		}
+
+		function hideError(elementID) {
+			const el = document.getElementById(elementID)
+			el.textContent = ''
+			el.classList.remove('show')
+		}
+
+		function showSuccess(elementID, message) {
+			const el = document.getElementById(elementID)
+			el.textContent = message
+			el.classList.add('show')
+		}
+
+		function setLoading(btnID, loading) {
+			const btn = document.getElementById(btnID)
+			if (loading) {
+				btn.disabled = true
+				btn.dataset.originalText = btn.textContent
+				btn.innerHTML = '<span class="spinner"></span> Aguarde...'
+			} else {
+				btn.disabled = false
+				btn.textContent = btn.dataset.originalText || btn.textContent
+			}
+		}
+
+		// ─── Login ───
+
+		async function handleLogin(e) {
+			e.preventDefault()
+			hideError('login-error')
+
+			const email = document.getElementById('login-email').value.trim()
+			const password = document.getElementById('login-password').value
+
+			if (!email || !password) {
+				showError('login-error', 'Preencha todos os campos')
+				return
+			}
+
+			setLoading('login-btn', true)
+
+			try {
+				const res = await fetch('/api/auth/login', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ email, password }),
+				})
+
+				const data = await res.json()
+
+				if (res.status === 403 && data.needsVerification) {
+					pendingUserID = data.userID
+					pendingEmail = email
+					document.getElementById('verify-email-display').textContent = email
+					showScreen('verify')
+					startTimer()
+					setupCodeInputs()
+					return
+				}
+
+				if (!res.ok) {
+					showError('login-error', data.error || 'Erro ao fazer login')
+					return
+				}
+
+				// Login successful — redirect to admin
+				window.location.href = '/admin'
+			} catch (err) {
+				showError('login-error', 'Erro de conexão. Tente novamente.')
+			} finally {
+				setLoading('login-btn', false)
+			}
+		}
+
+		// ─── Register ───
+
+		async function handleRegister(e) {
+			e.preventDefault()
+			hideError('register-error')
+
+			const name = document.getElementById('register-name').value.trim()
+			const email = document.getElementById('register-email').value.trim()
+			const password = document.getElementById('register-password').value
+
+			if (!name || !email || !password) {
+				showError('register-error', 'Preencha todos os campos')
+				return
+			}
+
+			if (password.length < 6) {
+				showError('register-error', 'Senha deve ter pelo menos 6 caracteres')
+				return
+			}
+
+			setLoading('register-btn', true)
+
+			try {
+				const res = await fetch('/api/auth/register', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ name, email, password }),
+				})
+
+				const data = await res.json()
+
+				if (!res.ok) {
+					showError('register-error', data.error || 'Erro ao criar conta')
+					return
+				}
+
+				pendingUserID = data.userID
+				pendingEmail = email
+				document.getElementById('verify-email-display').textContent = email
+				showScreen('verify')
+				startTimer()
+				setupCodeInputs()
+			} catch (err) {
+				showError('register-error', 'Erro de conexão. Tente novamente.')
+			} finally {
+				setLoading('register-btn', false)
+			}
+		}
+
+		// ─── Verify ───
+
+		function setupCodeInputs() {
+			const inputs = document.querySelectorAll('#code-inputs input')
+			inputs.forEach((input, index) => {
+				input.value = ''
+
+				input.addEventListener('input', (e) => {
+					const val = e.target.value.replace(/[^0-9]/g, '')
+					e.target.value = val
+
+					if (val && index < inputs.length - 1) {
+						inputs[index + 1].focus()
+					}
+
+					// Auto-submit when all 4 digits entered
+					if (getCode().length === 4) {
+						handleVerify()
+					}
+				})
+
+				input.addEventListener('keydown', (e) => {
+					if (e.key === 'Backspace' && !e.target.value && index > 0) {
+						inputs[index - 1].focus()
+					}
+				})
+
+				input.addEventListener('paste', (e) => {
+					e.preventDefault()
+					const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '').slice(0, 4)
+					for (let i = 0; i < pasted.length && i < inputs.length; i++) {
+						inputs[i].value = pasted[i]
+					}
+					if (pasted.length === 4) {
+						handleVerify()
+					} else if (pasted.length > 0) {
+						inputs[Math.min(pasted.length, inputs.length - 1)].focus()
+					}
+				})
+			})
+
+			// Focus first input
+			setTimeout(() => inputs[0].focus(), 100)
+		}
+
+		function getCode() {
+			const inputs = document.querySelectorAll('#code-inputs input')
+			return Array.from(inputs).map(i => i.value).join('')
+		}
+
+		async function handleVerify() {
+			hideError('verify-error')
+			const code = getCode()
+
+			if (code.length !== 4) {
+				showError('verify-error', 'Digite o código de 4 dígitos')
+				return
+			}
+
+			setLoading('verify-btn', true)
+
+			try {
+				const res = await fetch('/api/auth/verify', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ userID: pendingUserID, code }),
+				})
+
+				const data = await res.json()
+
+				if (!res.ok) {
+					showError('verify-error', data.error || 'Código inválido')
+					// Clear inputs
+					document.querySelectorAll('#code-inputs input').forEach(i => { i.value = '' })
+					document.querySelector('#code-inputs input').focus()
+					return
+				}
+
+				// Verified — redirect to admin
+				showSuccess('verify-success', 'Conta verificada! Redirecionando...')
+				if (timerInterval) clearInterval(timerInterval)
+				setTimeout(() => {
+					window.location.href = '/admin'
+				}, 1000)
+			} catch (err) {
+				showError('verify-error', 'Erro de conexão. Tente novamente.')
+			} finally {
+				setLoading('verify-btn', false)
+			}
+		}
+
+		async function handleResend() {
+			if (!pendingUserID) return
+
+			const resendBtn = document.getElementById('resend-btn')
+			resendBtn.disabled = true
+			resendBtn.textContent = 'Enviando...'
+
+			try {
+				const res = await fetch('/api/auth/resend-code', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ userID: pendingUserID }),
+				})
+
+				const data = await res.json()
+
+				if (!res.ok) {
+					showError('verify-error', data.error || 'Erro ao reenviar')
+					return
+				}
+
+				showSuccess('verify-success', 'Novo código enviado!')
+				startTimer()
+
+				// Clear inputs
+				document.querySelectorAll('#code-inputs input').forEach(i => { i.value = '' })
+				document.querySelector('#code-inputs input').focus()
+
+				// Disable resend for 30 seconds
+				let cooldown = 30
+				const cooldownInterval = setInterval(() => {
+					cooldown--
+					resendBtn.textContent = `Reenviar (${cooldown}s)`
+					if (cooldown <= 0) {
+						clearInterval(cooldownInterval)
+						resendBtn.disabled = false
+						resendBtn.textContent = 'Reenviar código'
+					}
+				}, 1000)
+			} catch (err) {
+				showError('verify-error', 'Erro de conexão')
+			}
+		}
+
+		// ─── Timer ───
+
+		function startTimer() {
+			if (timerInterval) clearInterval(timerInterval)
+
+			let remaining = 10 * 60 // 10 minutes in seconds
+			const timerEl = document.getElementById('verify-timer')
+
+			function updateTimer() {
+				const min = Math.floor(remaining / 60)
+				const sec = remaining % 60
+				timerEl.textContent = `Código expira em ${min}:${String(sec).padStart(2, '0')}`
+
+				if (remaining <= 0) {
+					clearInterval(timerInterval)
+					timerEl.textContent = 'Código expirado'
+					timerEl.style.color = 'var(--danger)'
+				} else if (remaining <= 60) {
+					timerEl.style.color = 'var(--danger)'
+				} else {
+					timerEl.style.color = 'var(--warning)'
+				}
+
+				remaining--
+			}
+
+			updateTimer()
+			timerInterval = setInterval(updateTimer, 1000)
+		}
+
+		// ─── Check if already logged in ───
+
+		async function checkAuth() {
+			try {
+				const res = await fetch('/api/auth/me')
+				if (res.ok) {
+					window.location.href = '/admin'
+				}
+			} catch (err) {
+				// Not logged in, stay on login page
+			}
+		}
+
+		checkAuth()
+	</script>
+</body>
+</html>

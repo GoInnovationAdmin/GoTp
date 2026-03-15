@@ -1,0 +1,31 @@
+name = "gotp"
+main = "src/worker.js"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["nodejs_compat"]
+preview_urls = false
+
+routes = [
+  { pattern = "gotp.goinnovation.ai/*", zone_name = "goinnovation.ai" }
+]
+
+[durable_objects]
+bindings = [
+  { name = "TELEPROMPTER_SESSION", class_name = "TeleprompterSession" }
+]
+
+[[migrations]]
+tag = "v1"
+new_classes = ["TeleprompterSession"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gotp"
+database_id = "7bb6990e-93a8-4e14-9191-b12311036389"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "gotp"
+
+[vars]
+ENVIRONMENT = "production"
+# GOMAIL_API_KEY must be set as a secret: wrangler secret put GOMAIL_API_KEY --config wrangler.toml

@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black">
+	<title>GoTP - Teleprompter</title>
+	<style>
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		html, body {
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			background: #000;
+			color: #fff;
+			font-family: 'Helvetica Neue', Arial, sans-serif;
+			cursor: none;
+			-webkit-user-select: none;
+			user-select: none;
+		}
+
+		#connect-screen {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			height: 100%;
+			gap: 24px;
+		}
+
+		#connect-screen h1 {
+			font-size: 48px;
+			font-weight: 300;
+			letter-spacing: 8px;
+			text-transform: uppercase;
+			opacity: 0.9;
+		}
+
+		#connect-screen .session-input-group {
+			display: flex;
+			gap: 12px;
+			align-items: center;
+		}
+
+		#connect-screen input {
+			background: #111;
+			border: 2px solid #333;
+			color: #fff;
+			font-size: 32px;
+			padding: 12px 24px;
+			text-align: center;
+			letter-spacing: 8px;
+			text-transform: uppercase;
+			width: 280px;
+			border-radius: 8px;
+			outline: none;
+			font-family: 'Courier New', monospace;
+		}
+
+		#connect-screen input:focus {
+			border-color: #0af;
+		}
+
+		#connect-screen button {
+			background: #0af;
+			color: #000;
+			border: none;
+			font-size: 20px;
+			padding: 16px 32px;
+			border-radius: 8px;
+			cursor: pointer;
+			font-weight: 600;
+			text-transform: uppercase;
+			letter-spacing: 2px;
+		}
+
+		#connect-screen .status {
+			font-size: 16px;
+			opacity: 0.5;
+		}
+
+		#teleprompter-screen {
+			display: none;
+			width: 100%;
+			height: 100%;
+			position: relative;
+		}
+
+		#text-container {
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			position: relative;
+		}
+
+		#text-content {
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			padding: 0 10%;
+			transform: scaleX(-1);
+			font-size: 72px;
+			line-height: 1.5;
+			font-weight: 500;
+			word-wrap: break-word;
+			white-space: pre-wrap;
+			transition: font-size 0.3s ease;
+		}
+
+		/* Gradient overlays for readability */
+		#text-container::before,
+		#text-container::after {
+			content: '';
+			position: absolute;
+			left: 0;
+			right: 0;
+			height: 15%;
+			z-index: 10;
+			pointer-events: none;
+		}
+
+		#text-container::before {
+			top: 0;
+			background: linear-gradient(to bottom, rgba(0,0,0,0.8) 0%, transparent 100%);
+		}
+
+		#text-container::after {
+			bottom: 0;
+			background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 100%);
+		}
+
+		/* Center guide line */
+		#guide-line {
+			position: absolute;
+			top: 35%;
+			left: 0;
+			right: 0;
+			height: 2px;
+			background: rgba(255, 50, 50, 0.4);
+			z-index: 20;
+			pointer-events: none;
+		}
+
+		/* Countdown overlay */
+		#countdown-overlay {
+			display: none;
+			position: fixed;
+			top: 0;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			background: rgba(0, 0, 0, 0.9);
+			z-index: 100;
+			align-items: center;
+			justify-content: center;
+			transform: scaleX(-1);
+		}
+
+		#countdown-number {
+			font-size: 200px;
+			font-weight: 200;
+			color: #0af;
+			animation: countPulse 1s ease-in-out;
+		}
+
+		@keyframes countPulse {
+			0% { transform: scale(0.5); opacity: 0; }
+			50% { transform: scale(1.1); opacity: 1; }
+			100% { transform: scale(1); opacity: 1; }
+		}
+
+		/* Connection indicator */
+		#connection-dot {
+			position: fixed;
+			top: 12px;
+			right: 12px;
+			width: 10px;
+			height: 10px;
+			border-radius: 50%;
+			background: #f44;
+			z-index: 50;
+			transition: background 0.3s;
+		}
+
+		#connection-dot.connected {
+			background: #4f4;
+		}
+
+		#session-code-label {
+			position: fixed;
+			top: 8px;
+			right: 30px;
+			font-size: 14px;
+			color: rgba(255,255,255,0.5);
+			z-index: 999;
+			font-family: 'Courier New', monospace;
+			letter-spacing: 2px;
+			text-transform: uppercase;
+		}
+
+		/* Waiting message */
+		#waiting-message {
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			transform: translate(-50%, -50%) scaleX(-1);
+			font-size: 24px;
+			opacity: 0.3;
+			text-align: center;
+			z-index: 5;
+		}
+	</style>
+</head>
+<body>
+	<!-- Connection Screen -->
+	<div id="connect-screen">
+		<h1>GoTP</h1>
+		<p class="status">Teleprompter Display</p>
+		<div class="session-input-group">
+			<input type="text" id="session-code-input" placeholder="CÓDIGO" maxlength="6" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+			<button id="connect-btn" onclick="connectToSession()">Conectar</button>
+		</div>
+		<p class="status" id="connect-status"></p>
+	</div>
+
+	<!-- Teleprompter Screen -->
+	<div id="teleprompter-screen">
+		<div id="connection-dot"></div>
+		<div id="session-code-label"></div>
+		<div id="guide-line"></div>
+		<div id="text-container">
+			<div id="text-content"></div>
+			<div id="waiting-message">Aguardando texto...</div>
+		</div>
+		<div id="countdown-overlay">
+			<div id="countdown-number"></div>
+		</div>
+	</div>
+
+	<script>
+		let ws = null
+		let scrollAnimation = null
+		let scrollPosition = 0
+		let scrollSpeed = 50
+		let fontSize = 72
+		let isPlaying = false
+		let totalScrollHeight = 0
+		let lastFrameTime = 0
+
+		const textContent = document.getElementById('text-content')
+		const textContainer = document.getElementById('text-container')
+		const waitingMessage = document.getElementById('waiting-message')
+		const countdownOverlay = document.getElementById('countdown-overlay')
+		const countdownNumber = document.getElementById('countdown-number')
+		const connectionDot = document.getElementById('connection-dot')
+
+		// Auto-connect if session code in URL, pre-fill from localStorage
+		const urlParams = new URLSearchParams(window.location.search)
+		const urlSession = urlParams.get('s')
+		const savedSession = localStorage.getItem('gotp_tp_session_code')
+		if (urlSession) {
+			document.getElementById('session-code-input').value = urlSession
+			window.addEventListener('load', () => connectToSession())
+		} else if (savedSession) {
+			document.getElementById('session-code-input').value = savedSession
+		}
+
+		// Enter key to connect
+		document.getElementById('session-code-input').addEventListener('keydown', (e) => {
+			if (e.key === 'Enter') connectToSession()
+		})
+
+		function connectToSession() {
+			const code = document.getElementById('session-code-input').value.trim().toUpperCase()
+			if (!code || code.length < 4) {
+				document.getElementById('connect-status').textContent = 'Código inválido'
+				return
+			}
+
+			document.getElementById('connect-status').textContent = 'Conectando...'
+
+			const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+			ws = new WebSocket(`${protocol}//${location.host}/ws/${code}?type=tp`)
+
+			ws.onopen = () => {
+				document.getElementById('connect-screen').style.display = 'none'
+				document.getElementById('teleprompter-screen').style.display = 'block'
+				connectionDot.classList.add('connected')
+				document.getElementById('session-code-label').textContent = code
+				localStorage.setItem('gotp_tp_session_code', code)
+				startPingInterval()
+			}
+
+			ws.onmessage = (event) => {
+				const msg = JSON.parse(event.data)
+				handleMessage(msg)
+			}
+
+			ws.onclose = () => {
+				connectionDot.classList.remove('connected')
+				setTimeout(() => {
+					if (document.getElementById('teleprompter-screen').style.display === 'block') {
+						reconnect(code)
+					}
+				}, 2000)
+			}
+
+			ws.onerror = () => {
+				document.getElementById('connect-status').textContent = 'Erro de conexão. Tente novamente.'
+			}
+		}
+
+		function reconnect(code) {
+			const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+			ws = new WebSocket(`${protocol}//${location.host}/ws/${code}?type=tp`)
+
+			ws.onopen = () => {
+				connectionDot.classList.add('connected')
+				startPingInterval()
+			}
+
+			ws.onmessage = (event) => {
+				const msg = JSON.parse(event.data)
+				handleMessage(msg)
+			}
+
+			ws.onclose = () => {
+				connectionDot.classList.remove('connected')
+				setTimeout(() => reconnect(code), 3000)
+			}
+		}
+
+		let pingInterval = null
+		function startPingInterval() {
+			if (pingInterval) clearInterval(pingInterval)
+			pingInterval = setInterval(() => {
+				if (ws && ws.readyState === WebSocket.OPEN) {
+					ws.send(JSON.stringify({ type: 'ping' }))
+				}
+			}, 15000)
+		}
+
+		function handleMessage(msg) {
+			switch (msg.type) {
+				case 'state':
+					// Full state sync
+					setText(msg.data.text)
+					setFontSize(msg.data.fontSize)
+					setScrollSpeed(msg.data.scrollSpeed)
+					setMargins(msg.data.margins)
+					if (msg.data.action === 'play') {
+						startScrolling()
+					}
+					break
+
+				case 'setText':
+					setText(msg.data.text)
+					break
+
+				case 'setFontSize':
+					setFontSize(msg.data.fontSize)
+					break
+
+				case 'setScrollSpeed':
+					setScrollSpeed(msg.data.scrollSpeed)
+					break
+
+				case 'setMargins':
+					setMargins(msg.data.margins)
+					break
+
+				case 'countdown':
+					showCountdown(msg.data.seconds)
+					break
+
+				case 'play':
+					startScrolling()
+					break
+
+				case 'pause':
+					pauseScrolling()
+					break
+
+				case 'stop':
+					stopScrolling()
+					break
+			}
+		}
+
+		function setText(text) {
+			if (!text) {
+				textContent.textContent = ''
+				waitingMessage.style.display = 'block'
+				return
+			}
+			waitingMessage.style.display = 'none'
+
+			// Process pause markers: lines starting with [PAUSA] become visual markers
+			const processed = text.replace(/^\[PAUSA\].*$/gm, '\n━━━ PAUSA ━━━\n')
+			textContent.textContent = processed
+			positionAtGuideLine()
+			recalculateScroll()
+		}
+
+		function setFontSize(size) {
+			fontSize = size
+			textContent.style.fontSize = size + 'px'
+			recalculateScroll()
+		}
+
+		function setScrollSpeed(speed) {
+			scrollSpeed = speed
+		}
+
+		function setMargins(margins) {
+			textContent.style.paddingLeft = margins + '%'
+			textContent.style.paddingRight = margins + '%'
+			recalculateScroll()
+		}
+
+		function recalculateScroll() {
+			requestAnimationFrame(() => {
+				totalScrollHeight = textContent.offsetHeight + textContainer.offsetHeight
+			})
+		}
+
+		function showCountdown(seconds) {
+			// Hide text during countdown
+			textContent.style.visibility = 'hidden'
+			countdownOverlay.style.display = 'flex'
+			let count = seconds
+
+			function tick() {
+				if (count <= 0) {
+					countdownOverlay.style.display = 'none'
+					textContent.style.visibility = 'visible'
+					return
+				}
+				countdownNumber.textContent = count
+				countdownNumber.style.animation = 'none'
+				void countdownNumber.offsetWidth // trigger reflow
+				countdownNumber.style.animation = 'countPulse 1s ease-in-out'
+				count--
+				setTimeout(tick, 1000)
+			}
+			tick()
+		}
+
+		function positionAtGuideLine() {
+			const containerHeight = textContainer.offsetHeight
+			textContent.style.top = (containerHeight * 0.35) + 'px'
+		}
+
+		function startScrolling() {
+			isPlaying = true
+			if (scrollPosition === 0) {
+				const containerHeight = textContainer.offsetHeight
+				scrollPosition = containerHeight * 0.65
+				textContent.style.top = (containerHeight * 0.35) + 'px'
+			}
+			textContent.style.visibility = 'visible'
+			lastFrameTime = performance.now()
+			if (scrollAnimation) cancelAnimationFrame(scrollAnimation)
+			animateScroll()
+		}
+
+		function pauseScrolling() {
+			isPlaying = false
+			if (scrollAnimation) {
+				cancelAnimationFrame(scrollAnimation)
+				scrollAnimation = null
+			}
+		}
+
+		function stopScrolling() {
+			isPlaying = false
+			if (scrollAnimation) {
+				cancelAnimationFrame(scrollAnimation)
+				scrollAnimation = null
+			}
+			scrollPosition = 0
+			positionAtGuideLine()
+			reportProgress()
+		}
+
+		function animateScroll() {
+			if (!isPlaying) return
+
+			const now = performance.now()
+			const delta = (now - lastFrameTime) / 1000 // seconds
+			lastFrameTime = now
+
+			// Speed: pixels per second, mapped from 1-100 range to 5-80 px/s
+			const pixelsPerSecond = 5 + (scrollSpeed / 100) * 75
+			scrollPosition += pixelsPerSecond * delta
+
+			const maxScroll = totalScrollHeight
+			if (scrollPosition >= maxScroll) {
+				scrollPosition = maxScroll
+				isPlaying = false
+			}
+
+			// Position: starts at 100% (bottom of container), scrolls up
+			const containerHeight = textContainer.offsetHeight
+			const topValue = containerHeight - scrollPosition
+			textContent.style.top = topValue + 'px'
+
+			// Report progress every ~30 frames
+			if (Math.floor(scrollPosition) % 10 === 0) {
+				reportProgress()
+			}
+
+			if (isPlaying) {
+				scrollAnimation = requestAnimationFrame(animateScroll)
+			}
+		}
+
+		function reportProgress() {
+			if (!ws || ws.readyState !== WebSocket.OPEN) return
+			const progress = totalScrollHeight > 0
+				? Math.min(100, Math.round((scrollPosition / totalScrollHeight) * 100))
+				: 0
+			const containerHeight = textContainer.offsetHeight
+			const textH = textContent.offsetHeight
+			const guideLineY = containerHeight * 0.35
+			const textTopValue = containerHeight - scrollPosition
+			const textOffsetAtGuide = guideLineY - textTopValue
+			const textFraction = textH > 0 ? Math.max(0, Math.min(1, textOffsetAtGuide / textH)) : 0
+			ws.send(JSON.stringify({
+				type: 'scrollPosition',
+				data: { position: scrollPosition, progress, textFraction },
+			}))
+		}
+
+		// Prevent screen sleep on iPad
+		function preventSleep() {
+			if ('wakeLock' in navigator) {
+				navigator.wakeLock.request('screen').catch(() => {})
+			}
+		}
+		preventSleep()
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState === 'visible') preventSleep()
+		})
+
+		// Fullscreen on double tap (iPad)
+		document.addEventListener('dblclick', () => {
+			if (document.fullscreenEnabled) {
+				if (!document.fullscreenElement) {
+					document.documentElement.requestFullscreen()
+				} else {
+					document.exitFullscreen()
+				}
+			}
+		})
+	</script>
+</body>
+</html>

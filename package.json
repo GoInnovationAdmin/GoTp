@@ -1,0 +1,19 @@
+{
+  "name": "gotp",
+  "version": "1.0.0",
+  "description": "GoTP - Teleprompter Service for video recording",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev --config wrangler.toml",
+    "deploy": "wrangler deploy --config wrangler.toml",
+    "db:create": "wrangler d1 create gotp-db",
+    "db:migrate": "wrangler d1 execute gotp-db --file=./schema.sql --remote",
+    "db:migrate:local": "wrangler d1 execute gotp-db --file=./schema.sql --local",
+    "db:migrate:auth": "wrangler d1 execute gotp-db --file=./schema-auth.sql --remote",
+    "db:migrate:auth:local": "wrangler d1 execute gotp-db --file=./schema-auth.sql --local",
+    "r2:upload": "rclone sync ./public r2:gotp-assets/ --progress"
+  },
+  "devDependencies": {
+    "wrangler": "^4.63.0"
+  }
+}
