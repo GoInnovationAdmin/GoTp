@@ -253,6 +253,7 @@
 		let isPlaying = false
 		let totalScrollHeight = 0
 		let lastFrameTime = 0
+		let lastReportTime = 0
 
 		const textContent = document.getElementById('text-content')
 		const textContainer = document.getElementById('text-container')
@@ -296,6 +297,7 @@
 				document.getElementById('session-code-label').textContent = code
 				localStorage.setItem('gotp_tp_session_code', code)
 				startPingInterval()
+				sendViewportSize()
 			}
 
 			ws.onmessage = (event) => {
@@ -390,6 +392,10 @@
 
 				case 'stop':
 					stopScrolling()
+					break
+
+				case 'seek':
+					seekToPosition(msg.data.progress)
 					break
 			}
 		}
@@ -490,6 +496,20 @@
 			reportProgress()
 		}
 
+		function seekToPosition(progress) {
+			const percent = Math.max(0, Math.min(100, progress))
+			const containerHeight = textContainer.offsetHeight
+			totalScrollHeight = textContent.offsetHeight + containerHeight
+			if (percent === 0) {
+				scrollPosition = containerHeight * 0.65
+			} else {
+				scrollPosition = (percent / 100) * totalScrollHeight
+			}
+			const topValue = containerHeight - scrollPosition
+			textContent.style.top = topValue + 'px'
+			reportProgress()
+		}
+
 		function animateScroll() {
 			if (!isPlaying) return
 
@@ -497,8 +517,8 @@
 			const delta = (now - lastFrameTime) / 1000 // seconds
 			lastFrameTime = now
 
-			// Speed: pixels per second, mapped from 1-100 range to 5-80 px/s
-			const pixelsPerSecond = 5 + (scrollSpeed / 100) * 75
+			// Speed: pixels per second, mapped from 50-150 range to 20-120 px/s
+			const pixelsPerSecond = 20 + ((scrollSpeed - 50) / 100) * 100
 			scrollPosition += pixelsPerSecond * delta
 
 			const maxScroll = totalScrollHeight
@@ -512,8 +532,9 @@
 			const topValue = containerHeight - scrollPosition
 			textContent.style.top = topValue + 'px'
 
-			// Report progress every ~30 frames
-			if (Math.floor(scrollPosition) % 10 === 0) {
+			// Report progress every 200ms
+			if (now - lastReportTime > 200) {
+				lastReportTime = now
 				reportProgress()
 			}
 
@@ -538,6 +559,15 @@
 				data: { position: scrollPosition, progress, textFraction },
 			}))
 		}
+
+		function sendViewportSize() {
+			if (!ws || ws.readyState !== WebSocket.OPEN) return
+			ws.send(JSON.stringify({
+				type: 'viewportSize',
+				data: { width: window.innerWidth, height: window.innerHeight },
+			}))
+		}
+		window.addEventListener('resize', sendViewportSize)
 
 		// Prevent screen sleep on iPad
 		function preventSleep() {

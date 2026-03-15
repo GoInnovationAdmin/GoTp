@@ -125,6 +125,19 @@ export class TeleprompterSession {
 					}
 					break
 
+				case 'seek':
+					if (isAdmin) {
+						this.broadcastToType('tp', { type: 'seek', data: { progress: msg.data.progress } })
+					}
+					break
+
+				case 'viewportSize':
+					if (!isAdmin) {
+						this.currentState.tpViewport = msg.data
+						this.broadcastToType('admin', { type: 'viewportSize', data: msg.data })
+					}
+					break
+
 				case 'scrollPosition':
 					// Sync scroll position from tp back to admin for progress tracking
 					this.currentState.scrollPosition = msg.data.position

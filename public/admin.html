@@ -362,10 +362,11 @@
 
 		.progress-bar {
 			width: 100%;
-			height: 4px;
+			height: 8px;
 			background: var(--bg);
-			border-radius: 2px;
+			border-radius: 4px;
 			overflow: hidden;
+			cursor: pointer;
 		}
 
 		.progress-bar-fill {
@@ -949,7 +950,7 @@ Dicas:
 						<button class="transport-btn stop-btn" id="btn-stop" onclick="handleStop()" title="Parar (Esc)">⏹</button>
 					</div>
 					<div class="progress-bar-container">
-						<div class="progress-bar">
+						<div class="progress-bar" id="progress-bar">
 							<div class="progress-bar-fill" id="progress-fill"></div>
 						</div>
 						<div class="progress-text" id="progress-text">0%</div>
@@ -967,9 +968,9 @@ Dicas:
 					<div class="slider-group">
 						<div class="slider-label">
 							<span>Velocidade</span>
-							<span class="slider-value" id="speed-value">50</span>
+							<span class="slider-value" id="speed-value">80</span>
 						</div>
-						<input type="range" id="speed-slider" min="1" max="100" value="50" oninput="updateSpeed(this.value)">
+						<input type="range" id="speed-slider" min="50" max="150" value="80" oninput="updateSpeed(this.value)">
 					</div>
 					<div class="slider-group">
 						<div class="slider-label">
@@ -1156,6 +1157,10 @@ Dicas:
 			}
 		}
 
+		let lastProgress = 0
+		let lastTextFraction = 0
+		let tpWidth = 1024
+		let tpHeight = 768
 		let pingInterval = null
 		function startPingInterval() {
 			if (pingInterval) clearInterval(pingInterval)
@@ -1176,11 +1181,33 @@ Dicas:
 							: 'Conectado · Nenhum TP'
 					break
 
+				case 'state':
+					if (msg.data.tpViewport) {
+						tpWidth = msg.data.tpViewport.width
+						tpHeight = msg.data.tpViewport.height
+						resizePreviewScaler()
+						scalePreview()
+					}
+					break
+
+				case 'viewportSize':
+					tpWidth = msg.data.width
+					tpHeight = msg.data.height
+					resizePreviewScaler()
+					scalePreview()
+					break
+
 				case 'scrollPosition':
-					progressFill.style.width = msg.data.progress + '%'
-					progressText.textContent = msg.data.progress + '%'
+					if (!isSeeking && msg.data.progress >= lastProgress) {
+						lastProgress = msg.data.progress
+						progressFill.style.width = msg.data.progress + '%'
+						progressText.textContent = msg.data.progress + '%'
+					}
 					if (msg.data.textFraction !== undefined) {
-						updatePreviewScroll(msg.data.textFraction)
+						if (!isSeeking || msg.data.textFraction !== lastTextFraction) {
+							lastTextFraction = msg.data.textFraction
+							updatePreviewScroll(msg.data.textFraction)
+						}
 					}
 					break
 			}
@@ -1221,6 +1248,31 @@ Dicas:
 			}
 		}
 
+		let isSeeking = false
+
+		function seekFromBar(event) {
+			const bar = document.getElementById('progress-bar')
+			const rect = bar.getBoundingClientRect()
+			const percent = Math.max(0, Math.min(100, Math.round(((event.clientX - rect.left) / rect.width) * 100)))
+			lastProgress = 0
+			lastTextFraction = 0
+			progressFill.style.width = percent + '%'
+			progressText.textContent = percent + '%'
+			wsSend({ type: 'seek', data: { progress: percent } })
+		}
+
+		// Drag support on progress bar
+		document.getElementById('progress-bar').addEventListener('mousedown', (e) => {
+			isSeeking = true
+			seekFromBar(e)
+		})
+		document.addEventListener('mousemove', (e) => {
+			if (isSeeking) seekFromBar(e)
+		})
+		document.addEventListener('mouseup', () => {
+			isSeeking = false
+		})
+
 		function handleStop() {
 			currentState = 'stop'
 			if (countdownTimer) {
@@ -1228,6 +1280,8 @@ Dicas:
 				countdownTimer = null
 			}
 			wsSend({ type: 'stop', data: {} })
+			lastProgress = 0
+			lastTextFraction = 0
 			progressFill.style.width = '0%'
 			progressText.textContent = '0%'
 			previewText.style.top = '0px'
@@ -1299,13 +1353,19 @@ Dicas:
 
 		// ─── Preview ───
 
+		function resizePreviewScaler() {
+			const scaler = document.getElementById('preview-scaler')
+			scaler.style.width = tpWidth + 'px'
+			scaler.style.height = tpHeight + 'px'
+		}
+
 		function scalePreview() {
 			const container = document.getElementById('preview-content')
 			const scaler = document.getElementById('preview-scaler')
 			const containerW = container.offsetWidth
 			const containerH = container.offsetHeight
-			const scaleX = containerW / 1024
-			const scaleY = containerH / 768
+			const scaleX = containerW / tpWidth
+			const scaleY = containerH / tpHeight
 			const scale = Math.min(scaleX, scaleY)
 			scaler.style.transform = `scale(${scale})`
 		}
@@ -1317,13 +1377,13 @@ Dicas:
 			previewText.style.fontSize = fontSlider.value + 'px'
 			previewText.style.paddingLeft = marginSlider.value + '%'
 			previewText.style.paddingRight = marginSlider.value + '%'
-			previewText.style.top = (768 * 0.35) + 'px'
+			previewText.style.top = (tpHeight * 0.35) + 'px'
 			scalePreview()
 		}
 
 		function updatePreviewScroll(textFraction) {
 			const textH = previewText.offsetHeight
-			const guideLineY = 768 * 0.35
+			const guideLineY = tpHeight * 0.35
 			previewText.style.top = (guideLineY - textFraction * textH) + 'px'
 		}
 
@@ -1491,14 +1551,14 @@ Dicas:
 
 			if (e.key === 'ArrowUp' && !isInput) {
 				e.preventDefault()
-				const newVal = Math.min(100, parseInt(speedSlider.value) + 5)
+				const newVal = Math.min(150, parseInt(speedSlider.value) + 5)
 				speedSlider.value = newVal
 				updateSpeed(newVal)
 			}
 
 			if (e.key === 'ArrowDown' && !isInput) {
 				e.preventDefault()
-				const newVal = Math.max(1, parseInt(speedSlider.value) - 5)
+				const newVal = Math.max(50, parseInt(speedSlider.value) - 5)
 				speedSlider.value = newVal
 				updateSpeed(newVal)
 			}
